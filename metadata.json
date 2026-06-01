@@ -1,0 +1,9 @@
+{
+  "name": "My AMTS: Make Travel Easy",
+  "description": "Modern and clean website for Ahmedabad city bus (AMTS) with real-time tracking, schedules, and feedback.",
+  "requestFramePermissions": [
+    "geolocation",
+    "notifications"
+  ],
+  "majorCapabilities": []
+}

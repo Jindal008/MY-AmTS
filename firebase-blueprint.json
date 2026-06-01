@@ -1,0 +1,97 @@
+{
+  "entities": {
+    "BusLocation": {
+      "title": "Live Bus Location",
+      "description": "Real-time GPS data for an active bus",
+      "type": "object",
+      "properties": {
+        "busNumber": { "type": "string" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "driverId": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["busNumber", "lat", "lng", "driverId", "updatedAt"]
+    },
+    "User": {
+      "title": "User Profile",
+      "description": "Information about a registered AMTS user",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Unique Firebase Auth ID" },
+        "fullName": { "type": "string", "description": "User's full name" },
+        "email": { "type": "string", "description": "User's email address" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Account creation timestamp" },
+        "favouriteRoutes": { "type": "array", "description": "List of route IDs" },
+        "subscribedBuses": { "type": "array", "description": "List of bus numbers for notifications" },
+        "role": { "type": "string", "enum": ["user", "admin", "driver"], "description": "User role (user, admin, driver)" }
+      },
+      "required": ["uid", "fullName", "email", "createdAt"]
+    },
+    "Alert": {
+      "title": "Service Alert",
+      "description": "Information about route changes or system updates",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["major", "minor", "info"] },
+        "category": { "type": "string" },
+        "title": { "type": "string" },
+        "desc": { "type": "string" },
+        "bus": { "type": "string", "description": "Specific bus number or 'ALL'" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "category", "title", "desc", "bus", "createdAt"]
+    },
+    "Scheme": {
+      "title": "AMTS Scheme",
+      "description": "Travel schemes and pass information",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "price": { "type": "string" },
+        "validity": { "type": "string" },
+        "category": { "type": "string" },
+        "features": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "price", "validity", "category", "features", "createdAt"]
+    },
+    "Feedback": {
+      "title": "User Feedback",
+      "description": "Feedback submitted by users",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "category": { "type": "string" },
+        "subject": { "type": "string" },
+        "message": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "userEmail", "category", "subject", "message", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile data stored by UID"
+    },
+    "/alerts/{alertId}": {
+      "schema": "Alert",
+      "description": "Global service alerts created by admin"
+    },
+    "/schemes/{schemeId}": {
+      "schema": "Scheme",
+      "description": "AMTS schemes created by admin"
+    },
+    "/feedback/{feedbackId}": {
+      "schema": "Feedback",
+      "description": "Customer feedback submissions"
+    },
+    "/active_buses/{busId}": {
+      "schema": "BusLocation",
+      "description": "Real-time location of buses currently on route"
+    }
+  }
+}

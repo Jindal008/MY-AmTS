@@ -1,0 +1,68 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Helpers
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function isVerified() { return isSignedIn() && (request.auth.token.email_verified == true || isAdmin()); }
+    function isAdmin() { return isSignedIn() && (request.auth.token.email == "admin@amts.guj" || request.auth.token.email == "hetpatel10032006@gmail.com"); }
+    function isDriver() { return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "driver"; }
+    function isValidId(id) { return id is string && id.size() > 0 && id.size() <= 128; }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    // User Profile Validation
+    function isValidUserFields(data) {
+      return ( !('uid' in data) || data.uid == request.auth.uid )
+        && ( !('email' in data) || data.email == request.auth.token.email )
+        && ( !('fullName' in data) || (data.fullName is string && data.fullName.size() <= 100) )
+        && ( !('favouriteRoutes' in data) || (data.favouriteRoutes is list && data.favouriteRoutes.size() <= 100) )
+        && ( !('subscribedBuses' in data) || (data.subscribedBuses is list && data.subscribedBuses.size() <= 100) );
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidId(userId) && isValidUserFields(incoming())
+        && ( !('createdAt' in incoming()) || incoming().createdAt == request.time );
+      allow update: if isVerified() && isOwner(userId) && isValidId(userId) && isValidUserFields(incoming())
+        && ( !('uid' in incoming()) || incoming().uid == existing().uid )
+        && ( !('email' in incoming()) || incoming().email == existing().email )
+        && ( !('createdAt' in incoming()) || incoming().createdAt == existing().createdAt );
+    }
+
+    match /alerts/{alertId} {
+      allow read: if true; // Public access
+      allow write: if isAdmin();
+    }
+
+    match /schemes/{schemeId} {
+      allow read: if true; // Public access
+      allow write: if isAdmin();
+    }
+
+    match /feedback/{feedbackId} {
+      allow create: if isVerified();
+      allow read: if isAdmin();
+    }
+
+    // Live Bus Tracking
+    function isValidBusLocation(data) {
+      return data.busNumber is string && data.busNumber.size() > 0 && data.busNumber.size() <= 20
+        && data.lat is number && data.lng is number
+        && data.driverId == request.auth.uid
+        && data.updatedAt == request.time;
+    }
+
+    match /active_buses/{busId} {
+      allow read: if isSignedIn();
+      allow create: if (isAdmin() || isDriver()) && isValidBusLocation(incoming()) && busId == request.auth.uid;
+      allow update: if (isAdmin() || isDriver()) && isValidBusLocation(incoming()) && busId == request.auth.uid;
+      allow delete: if isAdmin() || (isDriver() && busId == request.auth.uid);
+    }
+  }
+}
